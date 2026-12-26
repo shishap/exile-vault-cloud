@@ -1,0 +1,7 @@
+# Personal data: favorites cache, history, screenshots
+app/data/
+# Game pictures, downloaded by the import scripts
+img/
+# Working files of the promo picture
+promo/*
+!promo/exile-vault-cloud-1920x1080.png
