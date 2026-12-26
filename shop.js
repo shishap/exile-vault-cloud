@@ -492,12 +492,12 @@ function drawPicked(addStats = false) {
   syncCombos();
   const type = form.elements.type.value, cat = category(), unique = form.elements.name.value.trim();
   document.querySelectorAll('.cats button').forEach(b => b.classList.toggle('on', b.dataset.cat === cat));
-  $('#picked').replaceChildren(...(type || cat || unique ? [el('div', {className: 'picked'},
+  $('#picked').replaceChildren(...[...(type || cat || unique ? [el('div', {className: 'picked'},
     icon(iconFor(type, cat)),
     el('div', {}, el('b', {textContent: unique || type || tileName(cat) + ' – any base'}),
       el('div', {className: 'dim', textContent: unique ? ['Unique', type].filter(Boolean).join(' · ') : type ? tileName(cat) : 'You can pick a specific base below.'})),
     el('button', {type: 'button', className: 'sec', textContent: '✕ change', onclick: () => choose('', '')})),
-    unique ? uniqueCard(unique, type, addStats) : null] : []));
+    unique ? uniqueCard(unique, type, addStats) : null] : [])].filter(Boolean));
   if (!unique) shownUnique = '';
   const list = cat && !type ? basesOf(cat) : [];
   $('#baseGrid').replaceChildren(...list.map(([name, b]) =>

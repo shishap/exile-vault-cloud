@@ -5,7 +5,7 @@ const STORE = 'poe2cmp';
 function addOther(value = '') {
   const n = $('#others').children.length + 1;
   const d = document.createElement('div');
-  d.innerHTML = `<label>Build do porównania ${n}</label><textarea class="other" placeholder="Kod PoB"></textarea>`;
+  d.innerHTML = `<label>Build to compare ${n}</label><textarea class="other" placeholder="PoB code"></textarea>`;
   d.querySelector('textarea').value = value;
   $('#others').append(d);
 }
@@ -19,7 +19,7 @@ async function decode(input) {
       const r = await fetch(`https://pobb.in/${link[1]}/raw`);
       if (!r.ok) throw 0;
       s = (await r.text()).trim();
-    } catch { throw new Error('Nie udało się pobrać z pobb.in. Wklej kod PoB zamiast linku.'); }
+    } catch { throw new Error('Could not download from pobb.in. Paste the PoB code instead of the link.'); }
   }
   const b64 = s.replace(/\s/g, '').replace(/-/g, '+').replace(/_/g, '/');
   const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
@@ -50,8 +50,8 @@ function parseItem(text) {
 function parseBuild(xml, label) {
   const doc = new DOMParser().parseFromString(xml, 'text/xml');
   const root = doc.documentElement;
-  if (!root.nodeName.startsWith('PathOfBuilding')) throw new Error(label + ': to nie wygląda na kod Path of Building.');
-  if (root.nodeName !== 'PathOfBuilding2') throw new Error(label + ': to build z PoE 1, a apka obsługuje PoE 2.');
+  if (!root.nodeName.startsWith('PathOfBuilding')) throw new Error(label + ': this does not look like a Path of Building code.');
+  if (root.nodeName !== 'PathOfBuilding2') throw new Error(label + ': this is a PoE 1 build, and the app supports PoE 2.');
   const q = (el, s) => [...el.querySelectorAll(s)];
   const build = root.querySelector('Build');
   const stats = {};
@@ -92,10 +92,10 @@ function parseBuild(xml, label) {
 
 const treeCache = {};
 async function loadTree(ver) {
-  if (!/^\d+_\d+$/.test(ver)) throw new Error('Nieznana wersja drzewka: ' + ver);
+  if (!/^\d+_\d+$/.test(ver)) throw new Error('Unknown tree version: ' + ver);
   if (treeCache[ver]) return treeCache[ver];
   const r = await fetch(`https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/dev/src/TreeData/${ver}/tree.json`);
-  if (!r.ok) throw new Error('Brak danych drzewka ' + ver);
+  if (!r.ok) throw new Error('No tree data for ' + ver);
   const nodes = (await r.json()).nodes;
   const adj = {};
   const link = (a, b) => (adj[a] ||= new Set()).add(b);
@@ -127,7 +127,7 @@ const GRANTED = /^(Grants Skill|Used when|Has \d+ Charm)/;
 function slotList(b) {
   const out = {};
   for (const [k, v] of Object.entries(b.slots)) if (!/Swap|Flask|Charm/.test(k)) out[k.replace(/^Ring \d/, 'Ring')] ||= [], out[k.replace(/^Ring \d/, 'Ring')].push(v);
-  if (b.jewels.length) out['Jewele'] = b.jewels;
+  if (b.jewels.length) out['Jewels'] = b.jewels;
   return out;
 }
 
@@ -154,22 +154,22 @@ function report(mine, others, tree) {
 
   // Warnings about own build
   const s = mine.stats;
-  if (mine.unticked) add(100, `W PoB masz odznaczone nagrody z questów (${mine.unticked}). Zaznacz zrobione w Configuration i wygeneruj kod od nowa.`);
-  if (s.SpiritUnreserved < 0) add(95, `PoB pokazuje Spirit ${esc(s.SpiritUnreserved)}. Sprawdź rezerwacje (czy skill nie jest liczony podwójnie).`);
+  if (mine.unticked) add(100, `Quest rewards are unticked in your PoB (${mine.unticked}). Tick the finished ones in Configuration and generate the code again.`);
+  if (s.SpiritUnreserved < 0) add(95, `PoB shows Spirit ${esc(s.SpiritUnreserved)}. Check reservations (is a skill counted twice?).`);
   for (const [k, nm] of [['FireResist','Fire'],['ColdResist','Cold'],['LightningResist','Lightning']])
-    if (s[k] < 75) add(90, `${nm} res ${s[k]}% – poniżej 75%.`);
+    if (s[k] < 75) add(90, `${nm} res ${s[k]}% – below 75%.`);
 
   const mismatch = others.filter(o => o.asc !== mine.asc || o.main?.gems[0] !== mine.main?.gems[0]);
-  if (mismatch.length) html.push(`<section><b class="bad">Uwaga:</b> ${mismatch.map(o => esc(o.label)).join(', ')} ma inną ascendancy lub inny główny skill. Porównanie może mylić.</section>`);
+  if (mismatch.length) html.push(`<section><b class="bad">Note:</b> ${mismatch.map(o => esc(o.label)).join(', ')} has a different ascendancy or main skill. The comparison may mislead.</section>`);
 
   // Overview
-  const rows = [['Klasa', b => b.asc || b.cls], ['Poziom', b => b.level], ['Główny skill', b => b.main?.gems[0] || '?'],
+  const rows = [['Class', b => b.asc || b.cls], ['Level', b => b.level], ['Main skill', b => b.main?.gems[0] || '?'],
     ['Life', b => b.stats.Life], ['Energy Shield', b => b.stats.EnergyShield], ['EHP (PoB)', b => Math.round(b.stats.TotalEHP || 0)],
     ['DPS (PoB)', b => Math.round(b.stats.CombinedDPS || 0)], ['Fire / Cold / Light', b => `${b.stats.FireResist} / ${b.stats.ColdResist} / ${b.stats.LightningResist}`]];
   const all = [mine, ...others];
-  html.push(`<section><h2>Przegląd</h2><div class="scroll"><table><tr><th></th>${all.map(b => `<th>${esc(b.label)}</th>`).join('')}</tr>
+  html.push(`<section><h2>Overview</h2><div class="scroll"><table><tr><th></th>${all.map(b => `<th>${esc(b.label)}</th>`).join('')}</tr>
     ${rows.map(([t, f]) => `<tr><td class="dim">${t}</td>${all.map(b => `<td>${esc(f(b))}</td>`).join('')}</tr>`).join('')}</table></div>
-    <p class="dim">DPS z PoB zależy od ustawień Configuration i wybranego skilla. Nie porównuj go wprost między buildami ani z liczbami z gry.</p></section>`);
+    <p class="dim">PoB DPS depends on the Configuration settings and the selected skill. Do not compare it directly between builds or with in-game numbers.</p></section>`);
 
   // Gear
   const mySlots = slotList(mine);
@@ -185,20 +185,20 @@ function report(mine, others, tree) {
       const mv = Math.max(...my.flatMap(i => i.mods.filter(m => key(m) === k).map(firstNum)));
       return median(e.values) > mv * 1.15;
     });
-    const row = ([k, e]) => `<li>${OFFENCE.test(e.text) ? '⚔️ ' : ''}${esc(k)} <span class="dim">– ${e.builds.size}/${n}${e.values.length ? ', typowo ' + median(e.values) : ''}</span></li>`;
+    const row = ([k, e]) => `<li>${OFFENCE.test(e.text) ? '⚔️ ' : ''}${esc(k)} <span class="dim">– ${e.builds.size}/${n}${e.values.length ? ', typically ' + median(e.values) : ''}</span></li>`;
     const theirs = others.flatMap(o => (slotList(o)[slot] || []).map(it => `<div><div class="dim">${esc(o.label)}</div>${itemHtml(it)}</div>`));
     gear += `<h3>${esc(slot)}</h3>
-      ${missing.length ? `<div>Inni mają, Ty nie:</div><ul>${missing.slice(0, 8).map(row).join('')}</ul>` : ''}
-      ${higher.length ? `<div>Masz, ale inni mają wyższe (wartość = pierwsza liczba w modzie):</div><ul>${higher.map(row).join('')}</ul>` : ''}
-      <details><summary>Pokaż itemy obok siebie</summary><div class="cols"><div><div class="ok">Twoje</div>${my.map(itemHtml).join('') || '<div class="dim">brak</div>'}</div>${theirs.join('')}</div></details>`;
+      ${missing.length ? `<div>Others have it, you do not:</div><ul>${missing.slice(0, 8).map(row).join('')}</ul>` : ''}
+      ${higher.length ? `<div>You have it, but others roll higher (value = first number in the mod):</div><ul>${higher.map(row).join('')}</ul>` : ''}
+      <details><summary>Show items side by side</summary><div class="cols"><div><div class="ok">Yours</div>${my.map(itemHtml).join('') || '<div class="dim">none</div>'}</div>${theirs.join('')}</div></details>`;
     for (const [k, e] of missing) if (OFFENCE.test(e.text) && e.builds.size >= Math.ceil(n / 2))
-      add(40 + 20 * e.builds.size / n, `${esc(slot)}: rozważ mod „${esc(k)}” (${e.builds.size}/${n} buildów).`);
+      add(40 + 20 * e.builds.size / n, `${esc(slot)}: consider the mod "${esc(k)}" (${e.builds.size}/${n} builds).`);
   }
-  html.push(`<section><h2>Ekwipunek</h2><div class="dim">⚔️ = mod ofensywny. „2/3” = ma go 2 z 3 porównywanych buildów.</div>${gear}</section>`);
+  html.push(`<section><h2>Gear</h2><div class="dim">⚔️ = offensive mod. "2/3" = 2 of the 3 compared builds have it.</div>${gear}</section>`);
 
   // Anoint
   const anointsOf = b => Object.values(b.slots).flatMap(i => i.anoints);
-  if (!anointsOf(mine).length) add(80, 'Nie masz anointu na amulecie.' + (others.flatMap(anointsOf).length ? ` U innych: ${esc([...new Set(others.flatMap(anointsOf))].join(', '))}.` : ''));
+  if (!anointsOf(mine).length) add(80, 'Your amulet has no anoint.' + (others.flatMap(anointsOf).length ? ` Others use: ${esc([...new Set(others.flatMap(anointsOf))].join(', '))}.` : ''));
 
   // Gems
   const supportsOf = b => new Set(b.groups.filter(g => g.enabled && g.gems[0] === mine.main?.gems[0]).flatMap(g => g.gems.slice(1)));
@@ -209,10 +209,10 @@ function report(mine, others, tree) {
     return [...m].sort((a, b) => b[1] - a[1]);
   };
   const supports = count(supportsOf, supportsOf(mine)), skills = count(skillsOf, skillsOf(mine));
-  const list = a => a.length ? `<ul>${a.map(([g, c]) => `<li>${esc(g)} <span class="dim">– ${c}/${n}</span></li>`).join('')}</ul>` : '<div class="dim">Brak różnic.</div>';
-  html.push(`<section><h2>Gemy</h2><h3>Supporty do ${esc(mine.main?.gems[0])}, których nie masz</h3>${list(supports)}
-    <h3>Skille, których nie używasz</h3>${list(skills)}</section>`);
-  supports.filter(([, c]) => c >= Math.ceil(n / 2)).forEach(([g, c]) => add(45, `Sprawdź support „${esc(g)}” w ${esc(mine.main?.gems[0])} (${c}/${n}).`));
+  const list = a => a.length ? `<ul>${a.map(([g, c]) => `<li>${esc(g)} <span class="dim">– ${c}/${n}</span></li>`).join('')}</ul>` : '<div class="dim">No differences.</div>';
+  html.push(`<section><h2>Gems</h2><h3>Supports for ${esc(mine.main?.gems[0])} that you do not have</h3>${list(supports)}
+    <h3>Skills you do not use</h3>${list(skills)}</section>`);
+  supports.filter(([, c]) => c >= Math.ceil(n / 2)).forEach(([g, c]) => add(45, `Check the support "${esc(g)}" in ${esc(mine.main?.gems[0])} (${c}/${n}).`));
 
   // Tree
   if (tree) {
@@ -230,19 +230,19 @@ function report(mine, others, tree) {
     const leaves = [...mine.nodes].filter(id => useful(id) && !mine.weaponNodes.has(id) && !info(id).isKeystone && info(id).name !== 'Jewel Socket'
       && [...(tree.adj[id] || [])].filter(v => mine.nodes.has(v)).length <= 1)
       .map(id => ({id, c: others.filter(o => o.nodes.has(id)).length})).sort((a, b) => a.c - b.c);
-    html.push(`<section><h2>Drzewko</h2><h3>Notable i keystone, które mają inni</h3>
-      <div class="scroll"><table><tr><th>Węzeł</th><th>Ilu ma</th><th>Punkty i ścieżka od Twojego drzewka</th></tr>${treeRows}</table></div>
-      <h3>Końcówki Twojego drzewka (można zdjąć bez odcięcia innych węzłów)</h3>
-      <div class="dim">Zdejmowanie pojedynczo. Bez węzłów z Weapon Set, bo to osobna pula punktów.</div>
-      <ul>${leaves.map(x => `<li><b>${esc(info(x.id).name)}</b> <span class="dim">– ma to ${x.c}/${n} · ${stat(x.id)}</span></li>`).join('')}</ul></section>`);
+    html.push(`<section><h2>Passive tree</h2><h3>Notables and keystones that others have</h3>
+      <div class="scroll"><table><tr><th>Node</th><th>Used by</th><th>Points and path from your tree</th></tr>${treeRows}</table></div>
+      <h3>Ends of your tree (can be removed without cutting off other nodes)</h3>
+      <div class="dim">Remove one at a time. Weapon Set nodes are left out: they are a separate pool of points.</div>
+      <ul>${leaves.map(x => `<li><b>${esc(info(x.id).name)}</b> <span class="dim">– used by ${x.c}/${n} · ${stat(x.id)}</span></li>`).join('')}</ul></section>`);
     cand.filter(x => x.d <= 3 && x.c >= Math.ceil(n / 2) && OFFENCE.test((info(x.id).stats || []).join(' ')))
-      .slice(0, 6).forEach(x => add(50 - x.d * 3, `Drzewko: „${esc(info(x.id).name)}” za ${x.d} pkt (${x.c}/${n}). ${stat(x.id)}`));
+      .slice(0, 6).forEach(x => add(50 - x.d * 3, `Tree: "${esc(info(x.id).name)}" for ${x.d} points (${x.c}/${n}). ${stat(x.id)}`));
   }
 
   todo.sort((a, b) => b.score - a.score);
-  const head = `<section><h2>Co sprawdzić w pierwszej kolejności</h2>
-    <div class="dim">To podpowiedzi z porównania, nie wyliczony zysk DPS. Kolejność: błędy w buildzie, potem to, co często mają inni. Każdą zmianę sprawdź w PoB i w grze.</div>
-    <ol>${todo.slice(0, 15).map(t => `<li>${t.text}</li>`).join('') || '<li>Nie znalazłem wyraźnych różnic.</li>'}</ol></section>`;
+  const head = `<section><h2>What to check first</h2>
+    <div class="dim">These are hints from the comparison, not a calculated DPS gain. Order: problems in your build first, then what others often have. Check every change in PoB and in the game.</div>
+    <ol>${todo.slice(0, 15).map(t => `<li>${t.text}</li>`).join('') || '<li>No clear differences found.</li>'}</ol></section>`;
   return head + html.join('');
 }
 
@@ -251,19 +251,19 @@ async function run() {
   err.textContent = ''; out.innerHTML = '';
   const texts = [...document.querySelectorAll('.other')].map(t => t.value).filter(t => t.trim());
   save();
-  if (!$('#mine').value.trim() || !texts.length) { err.textContent = 'Wklej swój build i co najmniej jeden do porównania.'; return; }
+  if (!$('#mine').value.trim() || !texts.length) { err.textContent = 'Paste your build and at least one to compare.'; return; }
   try {
     const read = async (t, label) => {
       try { return parseBuild(await decode(t), label); }
-      catch (e) { throw new Error(e.message.startsWith(label) ? e.message : `${label}: ${e.name === 'Error' ? e.message : 'kod jest uszkodzony lub niepełny.'}`); }
+      catch (e) { throw new Error(e.message.startsWith(label) ? e.message : `${label}: ${e.name === 'Error' ? e.message : 'the code is damaged or incomplete.'}`); }
     };
-    const mine = await read($('#mine').value, 'Mój');
+    const mine = await read($('#mine').value, 'My build');
     const others = [];
     for (let i = 0; i < texts.length; i++) others.push(await read(texts[i], 'Build ' + (i + 1)));
     let tree = null;
     try { tree = await loadTree(mine.treeVersion); }
-    catch (e) { err.textContent = 'Nie udało się pobrać danych drzewka (potrzebny internet). Reszta porównania działa.'; }
-    if (tree && others.some(o => o.treeVersion !== mine.treeVersion)) err.textContent = 'Część buildów ma inną wersję drzewka niż Twój. Porównanie węzłów może być niepełne.';
+    catch (e) { err.textContent = 'Could not download the tree data (internet needed). The rest of the comparison works.'; }
+    if (tree && others.some(o => o.treeVersion !== mine.treeVersion)) err.textContent = 'Some builds use a different tree version than yours. The node comparison may be incomplete.';
     out.innerHTML = report(mine, others, tree);
   } catch (e) { err.textContent = e.message; }
 }
