@@ -323,7 +323,7 @@ const TODO = [
 ];
 
 function layout(string $title, string $active): void {
-    $nav = ['index.php' => '🏠 Dashboard', 'shop.php' => '🛒 Shop', 'currency.php' => '💱 Currency', 'paste.php' => '📋 Paste item', 'stash.php' => '💰 Stash', 'builds.php' => '⚔️ Builds'];
+    $nav = ['index.php' => '🏠 Dashboard', 'shop.php' => '🛒 Shop', 'stash.php' => '💰 Stash', 'currency.php' => '💱 Currency', 'builds.php' => '⚔️ Builds', 'paste.php' => '📋 Paste item'];
     $asset = fn(string $f) => $f . '?v=' . filemtime(dirname(__DIR__) . '/' . $f);
     echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
        . '<title>' . h($title) . ' – Exile Vault Cloud</title><link rel="icon" type="image/svg+xml" href="logo.svg"><link rel="stylesheet" href="' . $asset('style.css') . '"></head><body><nav><a class="brand" href="index.php"><img src="logo.svg" alt=""><b>Exile Vault Cloud</b></a>';

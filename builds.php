@@ -3,7 +3,8 @@ require __DIR__ . '/app/lib.php';
 layout('Builds', 'builds.php');
 ?>
 
-<h1>Build comparer</h1>
+<h1>Build comparer <small class="dim">work in progress</small></h1>
+<div class="note"><p><b>This is only the foundation for now.</b> It compares builds as text. A simpler, visual version is planned.</p></div>
 <div class="dim">Paste an export code from Path of Building (Import/Export Build → Generate). A pobb.in link also works, but the site may block the download; then paste the code.</div>
 
 <section>

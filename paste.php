@@ -3,6 +3,7 @@ require __DIR__ . '/app/lib.php';
 layout('Paste item', 'paste.php');
 ?>
 <h1>Paste item <small class="dim">GeForce NOW</small></h1>
+<div class="note"><p><b>Basic version, still being tested.</b> There are better tools for pricing single items. A better version of this page will come later.</p></div>
 <div id="msg" class="bad" role="status"></div>
 
 <section>
