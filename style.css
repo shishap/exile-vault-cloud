@@ -216,3 +216,5 @@ main:has(.finder){max-width:1600px}
 .finder .suggest{max-height:420px}
 .savebar{position:sticky;bottom:0;z-index:2;box-shadow:0 -12px 24px rgba(0,0,0,.5)}
 @media (max-width:1000px){.finder{grid-template-columns:1fr}}
+
+.legal { text-align: center; font-size: 12px; opacity: .6; padding: 6px 12px 0; }

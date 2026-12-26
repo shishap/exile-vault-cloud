@@ -65,7 +65,6 @@ function alertRow(it) {
       const {item} = await api('alert', {id: it.id, amount: amount.value, currency: currency.value});
       it.alert = item.alert;
       localStorage.removeItem(`hit-${it.id}-${amount.value}${currency.value}`);
-      poe.checkSoon();
       render();
     } catch (e) { fail(e); }
   };
@@ -73,11 +72,6 @@ function alertRow(it) {
   currency.onchange = () => { if (amount.value) save(); };
   return el('div', {className: 'limits' + (it.alert ? ' armed' : '')}, el('span', {textContent: '🔔'}), amount, currency);
 }
-
-document.addEventListener('price-checked', e => {
-  const it = items.find(x => x.id === e.detail.id);
-  if (it) { (it.history ||= []).push(e.detail.check); if (!document.activeElement?.closest('#list')) render(); }
-});
 
 function render() {
   const list = $('#list');
@@ -122,6 +116,7 @@ async function price(it, button) {
     const {check} = await api('price', {id: it.id});
     (it.history ||= []).push(check);
     render();
+    poe.itemAlert(it, check).catch(fail);
     return true;
   } catch (e) { fail(e); render(); return false; }
 }
@@ -666,21 +661,6 @@ form.onsubmit = async e => {
   } catch (err) { fail(err); }
 };
 
-/* ---------- automatic price check settings ---------- */
-function drawAuto() {
-  const {on, minutes} = poe.auto();
-  $('#autoOn').checked = on;
-  $('#autoMinutes').value = minutes;
-  $('#autoMinutes').disabled = !on;
-  const next = poe.nextItems();
-  $('#autoInfo').textContent = !on ? 'Off – prices are checked only when you click.'
-    : (next > Date.now() ? `Next check around ${new Date(next).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}. ` : 'Next check in a moment. ')
-      + 'Up to 5 items per round, while Exile Vault Cloud is open in the browser.';
-}
-for (const id of ['#autoOn', '#autoMinutes']) $(id).onchange = () => { poe.setAuto($('#autoOn').checked, +$('#autoMinutes').value); drawAuto(); };
-drawAuto();
-setInterval(drawAuto, 15000);
-
 (async () => {
   try {
     const d = await api('init');
@@ -691,12 +671,5 @@ setInterval(drawAuto, 15000);
     combo(form.elements.league); combo(form.elements.status);
     drawFilters(); drawTiles(); clearForm(); drawPicked(); drawGroups();
     render();
-    // Refresh stale prices, only a few per visit to stay inside trade limits, and only when automatic checks are on
-    const {on, minutes} = poe.auto();
-    const stale = on ? items.filter(it => !it.history?.length || Date.now() / 1000 - it.history.at(-1).time > minutes * 60) : [];
-    for (const it of stale.slice(0, 4)) {
-      if (!await price(it)) break;
-      await new Promise(r => setTimeout(r, 2500));
-    }
   } catch (e) { fail(e); $('#list').textContent = ''; }
 })();

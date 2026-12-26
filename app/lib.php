@@ -330,5 +330,6 @@ function layout(string $title, string $active): void {
     foreach ($nav as $file => $label) echo '<a href="' . $file . '"' . ($file === $active ? ' class="on"' : '') . '>' . $label . '</a>';
     echo '<span class="todo-label">To do</span>';
     foreach (TODO as $key => [$label]) echo '<a class="todo" href="todo.php#' . $key . '">' . h($label) . '</a>';
-    echo '</nav><script src="' . $asset('alerts.js') . '"></script><main>';
+    echo '</nav><div class="legal">This product isn\'t affiliated with or endorsed by Grinding Gear Games in any way.</div>'
+       . '<script src="' . $asset('alerts.js') . '"></script><main>';
 }

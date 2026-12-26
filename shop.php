@@ -7,11 +7,7 @@ layout('Shop', 'shop.php');
 
 <section>
   <div class="head"><h2>Favorites</h2><button id="checkAll" class="sec">Check all prices</button></div>
-  <div class="auto">
-    <label class="switch"><input type="checkbox" id="autoOn"><span></span><b>Automatic price check</b></label>
-    <label class="inline">every<select id="autoMinutes"><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option><option value="240">4 hours</option></select></label>
-    <span id="autoInfo" class="dim small"></span>
-  </div>
+  <div class="dim small">Prices are checked only when you click.</div>
   <div id="list" class="cards">Loading… (the first run downloads item data, this can take a moment)</div>
   <div class="dim small">Prices are current listings on trade (asking prices), not completed sales.</div>
 </section>

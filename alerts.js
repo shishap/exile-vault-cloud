@@ -1,4 +1,4 @@
-// Loaded on every page: draws small charts and checks price alerts while the app is open
+// Loaded on every page: draws small charts and price alerts. The trade site is never asked on a timer.
 (() => {
   const headers = {'X-App': 'poe2', 'Content-Type': 'application/json'};
   const get = async url => { const r = await fetch(url, {headers}); const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; };
@@ -58,28 +58,12 @@
     }
   }
 
-  // Automatic price checks of the favorites: set in the Shop, remembered by this browser
-  const auto = () => ({on: localStorage.getItem('auto-on') !== '0', minutes: +localStorage.getItem('auto-minutes') || 30});
-
-  async function checkItems(watch) {
-    const age = auto().minutes * 60 * 0.9;
-    // Oldest first, a few per round, far apart: the trade site blocks clients that hurry
-    const due = watch.items.filter(i => Date.now() / 1000 - i.checked > age).sort((a, b) => a.checked - b.checked).slice(0, 5);
-    for (const item of due) {
-      if (!auto().on) return; // switched off in the middle of a round
-      const r = await fetch('api.php?action=price', {method: 'POST', headers, body: JSON.stringify({id: item.id})});
-      const j = await r.json();
-      if (!r.ok) return; // blocked or offline: leave it for the next round
-      const check = j.check;
-      if (item.alert) {
-        const rates = await get(`api.php?action=rates&league=${encodeURIComponent(item.league)}&type=Currency`);
-        const limit = item.alert.amount * rates.units[item.alert.currency];
-        if (check.low !== null && check.low <= limit)
-          once(`${item.id}-${item.alert.amount}${item.alert.currency}`, `${item.title}: listed at or below ${item.alert.amount} ${item.alert.currency}`, check.url);
-      }
-      document.dispatchEvent(new CustomEvent('price-checked', {detail: {id: item.id, check}}));
-      await sleep(between(12000, 30000));
-    }
+  // A favorite is priced only when you click, so its alert is judged right after that check
+  async function itemAlert(item, check) {
+    if (!item.alert || check.low === null) return;
+    const rates = await get(`api.php?action=rates&league=${encodeURIComponent(item.league)}&type=Currency`);
+    if (check.low <= item.alert.amount * rates.units[item.alert.currency])
+      once(`${item.id}-${item.alert.amount}${item.alert.currency}`, `${item.title}: listed at or below ${item.alert.amount} ${item.alert.currency}`, check.url);
   }
 
   // Never on an exact beat. The time of the next round is shared between open tabs.
@@ -88,16 +72,11 @@
 
   let running = false;
   async function tick() {
-    const currency = due('next-check'), items = auto().on && due('next-items');
-    if (!running && (currency || items)) {
+    if (!running && due('next-check')) {
       running = true;
-      if (currency) plan('next-check', 15); // poe.ninja, not the trade site
-      if (items) plan('next-items', auto().minutes);
-      try {
-        const watch = await get('api.php?action=watch');
-        if (currency) await checkCurrency(watch);
-        if (items) await checkItems(watch);
-      } catch (e) { console.warn('Automatic check failed:', e.message); }
+      plan('next-check', 15); // poe.ninja, not the trade site
+      try { await checkCurrency(await get('api.php?action=watch')); }
+      catch (e) { console.warn('Currency alert check failed:', e.message); }
       running = false;
     }
     setTimeout(tick, 15000);
@@ -107,13 +86,7 @@
     spark,
     // Browsers allow asking for notifications only after a click
     askNotify: () => { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); },
-    checkSoon: () => { localStorage.setItem('next-check', Date.now() + 10000); if (auto().on) localStorage.setItem('next-items', Date.now() + 10000); },
-    auto,
-    setAuto: (on, minutes) => {
-      localStorage.setItem('auto-on', on ? '1' : '0');
-      localStorage.setItem('auto-minutes', minutes);
-      plan('next-items', minutes); // counted from now, nothing is asked right away
-    },
-    nextItems: () => +localStorage.getItem('next-items') || 0
+    checkSoon: () => localStorage.setItem('next-check', Date.now() + 10000),
+    itemAlert
   };
 })();

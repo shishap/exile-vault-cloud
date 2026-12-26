@@ -23,7 +23,7 @@
 **Contents:** [Installation](#installation) · [Why](#why) · [Shop](#1-shop-search-like-on-trade) ·
 [Favorites](#2-favorites-and-price-alerts) · [Stash](#3-stash-value) · [Currency](#4-currency-rates) ·
 [Builds](#5-build-comparer-work-in-progress) · [Item price check](#6-item-price-check-basic-being-tested) ·
-[Is it safe?](#is-it-safe)
+[GGG rules](#rules-of-grinding-gear-games) · [Is it safe?](#is-it-safe)
 
 ![Dashboard](docs/dashboard.png)
 
@@ -107,8 +107,8 @@ Also here: stat groups (all, at least X, none) and the trade filters.
 ## 2. Favorites and price alerts
 
 Save a search and see its cheapest offers, number of offers and a price history chart.
-Prices are checked when you click, or automatically while the app is open in the browser.
-Set "alert below" to be notified.
+Prices are checked **only when you click** "Price" or "Check all prices". The app never asks the trade
+site on a timer. Set "alert below" to be told when such a check finds an offer at or below your price.
 
 ![Favorite searches with price history](docs/favorites.png)
 
@@ -155,6 +155,18 @@ or share the game window.
 
 ![Paste item page](docs/paste.png)
 
+## Rules of Grinding Gear Games
+
+Read this before you use the Shop or the item price check.
+
+- They use the search of the official trade website. It is **not** part of the official API, and GGG's
+  [developer documentation](https://www.pathofexile.com/developer/docs) says that reverse engineering such
+  addresses is against the [Terms of Use](https://www.pathofexile.com/legal/terms-of-use-and-privacy-policy) (7i).
+  GGG may act against accounts that use tools which break their rules. **Use these parts at your own risk.**
+- The app sends nothing to the game, takes one screenshot per key press and never asks the trade site on a timer.
+- Stash value, currency rates and the build comparer do not search the trade site (prices come from poe.ninja,
+  only the list of leagues comes from the trade site).
+
 ## Is it safe?
 
 Do not take our word for it: all the code is in this repository.
@@ -190,5 +202,6 @@ antivirus programs. Read [app/hotkey.ps1](app/hotkey.ps1), or upload the files t
 
 ## Disclaimer
 
-Unofficial fan tool. It is not affiliated with or endorsed by Grinding Gear Games or NVIDIA.
+This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
+It is an unofficial fan tool, not affiliated with NVIDIA either.
 Path of Exile 2 and its art belong to Grinding Gear Games. Prices are asking prices and approximate.
